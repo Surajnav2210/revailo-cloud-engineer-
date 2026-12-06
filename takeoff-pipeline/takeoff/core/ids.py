@@ -1,5 +1,6 @@
 import hashlib
 import uuid
+from typing import Optional
 
 
 def new_job_id():
@@ -12,11 +13,13 @@ def new_invocation_id():
     return uuid.uuid4().hex
 
 
-def receipt(job_id, page_no, invocation_id):
-    """Receipt for one stored page result.
+def receipt(job_id: str, page_no: int, invocation_id: Optional[str] = None) -> str:
+    """Return the results-table key for one page.
 
-    Receipts are the primary key of the results table and are what make the
-    at-least-once delivery from the orchestrator safe to store.
+    A retry is a new invocation of the same page, so the invocation id is not
+    part of the key and the second delivery hits the existing row.
+    ``invocation_id`` is accepted so callers can keep passing the request id
+    they log.
     """
-    raw = "/".join((str(job_id), str(page_no), str(invocation_id)))
+    raw = "/".join((str(job_id), str(page_no)))
     return hashlib.blake2b(raw.encode("utf-8"), digest_size=12).hexdigest()

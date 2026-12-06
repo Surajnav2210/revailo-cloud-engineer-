@@ -37,13 +37,28 @@ def test_render_is_stable_for_the_same_page():
     assert render.render_page(job, 4).data == render.render_page(job, 4).data
 
 
-def test_receipts_are_unique_per_invocation():
-    """Two deliveries of the same page must not collide in the results
-    table, otherwise the second delivery is silently dropped."""
+def test_retry_of_the_same_page_stores_one_result(db):
+    job = build_job("w-retry", 1)
+    repo_jobs.create(db, job)
+    with patch("takeoff.workers.page_worker.progress.publish"):
+        first = process_page(db, _ctx(job, 1, attempt=1, rid="inv-1"))
+        second = process_page(db, _ctx(job, 1, attempt=2, rid="inv-2"))
+    assert first.area_sqft == second.area_sqft
+    rows = repo_results.rows(db, "w-retry")
+    assert len(rows) == 1
+    assert repo_jobs.get(db, "w-retry")["pages_done"] == 1
+    assert rows[0][1] == pytest.approx(first.area_sqft)
+
+
+def test_receipt_is_stable_across_invocations():
+    """The old test required a new receipt per invocation. That asserted the
+    wrong thing: a retry must hit the existing row, not insert a second area."""
     job = build_job("w-4", 10)
     a = _ctx(job, 5, attempt=1, rid="aaa").receipt
     b = _ctx(job, 5, attempt=2, rid="bbb").receipt
-    assert a != b
+    other = _ctx(job, 6, attempt=1, rid="aaa").receipt
+    assert a == b
+    assert a != other
     assert len(a) == 24
 
 
