@@ -32,11 +32,15 @@ def render_page(job, page_no):
     )
 
 
-def sheet_label(page_no):
-    """Sheet label for a page, e.g. page 1 is A-01 and page 150 is B-51.
+def sheet_label(page_no: int) -> str:
+    """Return the sheet label for a page, such as A-01 or B-51.
 
-    The series letter advances every SHEETS_PER_SERIES sheets and the number
-    is the sheet's position within its series.
+    Each series holds 99 sheets, A-01 through A-99, then B-01. Page 1 is A-01
+    and page 150 is B-51. The index is 0-based and the printed number is
+    1-based, so a label is never 00 and two pages never share a sheet.
     """
-    series = chr(ord("A") + page_no // SHEETS_PER_SERIES)
-    return "{}-{:02d}".format(series, page_no % (SHEETS_PER_SERIES - 1))
+    span = SHEETS_PER_SERIES - 1
+    index = page_no - 1
+    series = chr(ord("A") + index // span)
+    position = index % span + 1
+    return "{}-{:02d}".format(series, position)

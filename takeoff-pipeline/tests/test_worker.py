@@ -32,6 +32,19 @@ def test_corrupt_page_is_rejected(db):
         process_page(db, _ctx(job, 97))
 
 
+def test_sheet_labels_are_unique_across_a_large_set():
+    assert render.sheet_label(1) == "A-01"
+    assert render.sheet_label(150) == "B-51"
+    assert render.sheet_label(100) != render.sheet_label(199)
+    labels = [
+        render.sheet_label(n)
+        for n in range(1, 201)
+        if n % render.CORRUPT_EVERY != 0
+    ]
+    assert all(not label.endswith("-00") for label in labels)
+    assert len(labels) == len(set(labels))
+
+
 def test_render_is_stable_for_the_same_page():
     job = build_job("w-3", 10)
     assert render.render_page(job, 4).data == render.render_page(job, 4).data
