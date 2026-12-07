@@ -14,12 +14,6 @@ def new_invocation_id():
 
 
 def receipt(job_id: str, page_no: int, invocation_id: Optional[str] = None) -> str:
-    """Return the results-table key for one page.
-
-    A retry is a new invocation of the same page, so the invocation id is not
-    part of the key and the second delivery hits the existing row.
-    ``invocation_id`` is accepted so callers can keep passing the request id
-    they log.
-    """
+    """Return the stored-result key for one page. The invocation id does not change it."""
     raw = "/".join((str(job_id), str(page_no)))
     return hashlib.blake2b(raw.encode("utf-8"), digest_size=12).hexdigest()

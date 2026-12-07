@@ -64,8 +64,6 @@ def test_retry_of_the_same_page_stores_one_result(db):
 
 
 def test_receipt_is_stable_across_invocations():
-    """The old test required a new receipt per invocation. That asserted the
-    wrong thing: a retry must hit the existing row, not insert a second area."""
     job = build_job("w-4", 10)
     a = _ctx(job, 5, attempt=1, rid="aaa").receipt
     b = _ctx(job, 5, attempt=2, rid="bbb").receipt
