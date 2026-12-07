@@ -49,18 +49,18 @@ def parse_submit(payload):
     return SubmitRequest(job_id=job_id, total_pages=total_pages, scale=scale, sheet_size=sheet_size)
 
 
-def set_fingerprint(sheet_size, total_pages):
-    """Stable identity for an uploaded set. Two uploads of the same set must
-    fingerprint the same way or the measurement memo never hits."""
-    raw = "{}|{}".format(sheet_size, int(total_pages))
+def set_fingerprint(sheet_size: str, total_pages: int, scale: int) -> str:
+    """Return the set identity. A different scale is a different drawing."""
+    raw = "{}|{}|{}".format(sheet_size, int(scale), int(total_pages))
     return hashlib.sha1(raw.encode("ascii")).hexdigest()[:16]
 
 
-def build_job(job_id, total_pages, scale=48, sheet_size="ARCH_D"):
+def build_job(job_id: str, total_pages: int, scale: int = 48, sheet_size: str = "ARCH_D") -> Job:
+    """Return the job for one uploaded set."""
     return Job(
         job_id=str(job_id),
         total_pages=int(total_pages),
         scale=int(scale),
         sheet_size=str(sheet_size),
-        fingerprint=set_fingerprint(sheet_size, total_pages),
+        fingerprint=set_fingerprint(sheet_size, total_pages, scale),
     )

@@ -24,6 +24,16 @@ def test_memo_round_trip():
     assert memo.stats() == {"hits": 1, "misses": 1, "size": 1}
 
 
+def test_memo_key_changes_with_scale():
+    quarter_inch = build_job("c-48", 10, scale=48)
+    eighth_inch = build_job("c-96", 10, scale=96)
+    page_a = render.render_page(quarter_inch, 4)
+    page_b = render.render_page(eighth_inch, 4)
+    assert memo.key_for(quarter_inch, page_a) != memo.key_for(eighth_inch, page_b)
+    again = build_job("c-48b", 10, scale=48)
+    assert memo.key_for(quarter_inch, page_a) == memo.key_for(again, render.render_page(again, 4))
+
+
 def test_memo_key_is_stable_for_a_re_upload():
     first = build_job("c-2", 10)
     again = build_job("c-3", 10)

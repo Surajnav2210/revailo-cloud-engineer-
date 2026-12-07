@@ -11,6 +11,7 @@ import threading
 import time
 
 from ..config import settings
+from ..core.models import Job, PageImage
 from .ttl import TTLCache
 
 _lock = threading.Lock()
@@ -19,9 +20,9 @@ _hits = 0
 _misses = 0
 
 
-def key_for(job, page):
-    """Memo key for one page of a set."""
-    return "{}:{}".format(job.fingerprint, page.page_no)
+def key_for(job: Job, page: PageImage) -> str:
+    """Return the memo key for one rendered page."""
+    return "{}:{}".format(job.fingerprint, page.label)
 
 
 def get(key):
