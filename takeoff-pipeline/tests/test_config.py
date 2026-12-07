@@ -27,6 +27,14 @@ def test_env_overrides_file(tmp_path):
     assert s.retry.max_attempts == 2
 
 
+def test_account_gate_flag_is_on():
+    from takeoff.config import settings
+    from takeoff.config.flags import SHARED_GATE
+    assert "shared_gate" not in settings.section("vision")
+    assert settings.section("flags").get("shared_gate") is True
+    assert SHARED_GATE is True
+
+
 def test_unset_flag_defaults_off(tmp_path):
     s = loader.load(path=tmp_path / "missing.toml", environ={})
     assert s.section("flags").get("nope", False) is False
