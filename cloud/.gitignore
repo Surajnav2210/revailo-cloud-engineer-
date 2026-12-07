@@ -1,0 +1,9 @@
+.terraform/
+build/
+__pycache__/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*.auto.tfvars

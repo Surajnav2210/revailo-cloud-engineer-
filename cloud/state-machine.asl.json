@@ -1,0 +1,28 @@
+{
+  "Comment": "Measure each page of one job.",
+  "StartAt": "MeasurePages",
+  "States": {
+    "MeasurePages": {
+      "Type": "Map",
+      "ItemsPath": "$.pages",
+      "ItemSelector": {
+        "job_id.$": "$.job_id",
+        "page_no.$": "$$.Map.Item.Value"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "MeasurePage",
+        "States": {
+          "MeasurePage": {
+            "Type": "Task",
+            "Resource": "${lambda_arn}",
+            "End": true
+          }
+        }
+      },
+      "End": true
+    }
+  }
+}
