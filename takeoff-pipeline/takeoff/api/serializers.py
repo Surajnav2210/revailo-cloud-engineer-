@@ -1,12 +1,15 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from ..config import settings
-from ..core import units
+from ..core import clock, units
 
 
-def iso_utc(stamp):
-    """Render a stored timestamp for the API (RFC 3339, UTC)."""
-    return datetime.fromisoformat(stamp).strftime("%Y-%m-%dT%H:%M:%SZ")
+def iso_utc(stamp: str) -> str:
+    """Return a stored timestamp as UTC with a Z suffix."""
+    local = datetime.fromisoformat(stamp)
+    if local.tzinfo is None:
+        local = local.replace(tzinfo=clock.REGION_TZ)
+    return local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def progress_pct(row):

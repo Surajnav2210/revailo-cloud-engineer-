@@ -1,10 +1,13 @@
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import pytest
 
 from takeoff.api import app
+from takeoff.core import clock
 from takeoff.core.errors import NotFound, ValidationError
 from takeoff.core.models import Measurement
+from takeoff.storage import repo_jobs
 
 
 def test_submit_then_poll_to_completion(db):
@@ -35,6 +38,20 @@ def test_submit_is_idempotent_per_job_id(db):
 def test_unknown_job_is_not_found(db):
     with pytest.raises(NotFound):
         app.get_job(db, "nope")
+
+
+def test_api_timestamps_are_real_utc(db):
+    with patch(
+        "takeoff.workers.page_worker.vision_client.analyze",
+        return_value=Measurement(1.0),
+    ), patch("takeoff.workers.page_worker.progress.publish"):
+        body = app.submit_job(db, {"job_id": "api-tz", "total_pages": 1})
+        app.wait(db, "api-tz")
+    stored = datetime.fromisoformat(repo_jobs.get(db, "api-tz")["created_at"])
+    if stored.tzinfo is None:
+        stored = stored.replace(tzinfo=clock.REGION_TZ)
+    expected = stored.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert body["created_at"] == expected
 
 
 def test_bad_scale_is_rejected(db):
