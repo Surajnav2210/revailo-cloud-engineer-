@@ -2,9 +2,9 @@
 
 Region: us-east-2 (US East, Ohio). Account id redacted.
 
-UTC time of the successful run: 2026-12-07T18:24:23Z.
+UTC time of this run: 2026-12-07T18:47:31Z.
 
-An earlier apply, at 2026-12-07T09:15:37Z, failed while the new account was still activating. DynamoDB and CloudWatch returned `SubscriptionRequiredException`. Those roles were destroyed. The run below is after the account accepted the services. The paid plan was not turned on.
+An earlier apply, at 2026-12-07T09:15:37Z, failed while the new account was still activating. DynamoDB and CloudWatch returned `SubscriptionRequiredException`. A later run the same day succeeded and was destroyed. The commands below are a second successful run after signing in again.
 
 ## Format and validate
 
@@ -14,7 +14,7 @@ From `cloud/`:
 terraform fmt -check -recursive
 ```
 
-Exit code 0. No files were reformatted.
+Exit code 0.
 
 ```text
 terraform validate
@@ -47,37 +47,73 @@ table_name = "takeoff-demo-results"
 
 ```text
 region us-east-2
-utc 2026-12-07T18:24:23Z
-job_id job-20261207T182423Z
-started job-20261207T182423Z-first
-arn:aws:states:us-east-2:<account>:execution:takeoff-demo-pages:job-20261207T182423Z-first
+utc 2026-12-07T18:47:31Z
+job_id job-20261207T184731Z
+state_machine_arn arn:aws:states:us-east-2:<account>:stateMachine:takeoff-demo-pages
+table_name takeoff-demo-results
+started job-20261207T184731Z-first
+arn:aws:states:us-east-2:<account>:execution:takeoff-demo-pages:job-20261207T184731Z-first
 status RUNNING
 status SUCCEEDED
 ```
 
-The rows were read with `aws dynamodb query` and a key condition on `job_id`, not a table scan.
+The rows were read with `aws dynamodb query` and a key condition on `job_id`. `ScannedCount` here is the items that query read in that job's partition.
 
 ```text
 ---- query after first ----
-Count: 3
-page_no 1  area_sqft 10
-page_no 2  area_sqft 20
-page_no 3  area_sqft 30
-job_id job-20261207T182423Z
+{
+    "Items": [
+        {
+            "job_id": { "S": "job-20261207T184731Z" },
+            "area_sqft": { "N": "10" },
+            "page_no": { "N": "1" }
+        },
+        {
+            "area_sqft": { "N": "20" },
+            "job_id": { "S": "job-20261207T184731Z" },
+            "page_no": { "N": "2" }
+        },
+        {
+            "area_sqft": { "N": "30" },
+            "job_id": { "S": "job-20261207T184731Z" },
+            "page_no": { "N": "3" }
+        }
+    ],
+    "Count": 3,
+    "ScannedCount": 3,
+    "ConsumedCapacity": null
+}
 ```
 
 ## Second execution, same job id
 
 ```text
-started job-20261207T182423Z-second
-arn:aws:states:us-east-2:<account>:execution:takeoff-demo-pages:job-20261207T182423Z-second
+started job-20261207T184731Z-second
+arn:aws:states:us-east-2:<account>:execution:takeoff-demo-pages:job-20261207T184731Z-second
 status SUCCEEDED
 ---- query after second ----
-Count: 3
-page_no 1  area_sqft 10
-page_no 2  area_sqft 20
-page_no 3  area_sqft 30
-job_id job-20261207T182423Z
+{
+    "Items": [
+        {
+            "job_id": { "S": "job-20261207T184731Z" },
+            "area_sqft": { "N": "10" },
+            "page_no": { "N": "1" }
+        },
+        {
+            "area_sqft": { "N": "20" },
+            "job_id": { "S": "job-20261207T184731Z" },
+            "page_no": { "N": "2" }
+        },
+        {
+            "area_sqft": { "N": "30" },
+            "job_id": { "S": "job-20261207T184731Z" },
+            "page_no": { "N": "3" }
+        }
+    ],
+    "Count": 3,
+    "ScannedCount": 3,
+    "ConsumedCapacity": null
+}
 ```
 
 The second execution used a new name and the same job id. The table still has exactly those three rows. The areas did not change.
@@ -92,9 +128,7 @@ terraform destroy -input=false -auto-approve
 Destroy complete! Resources: 8 destroyed.
 ```
 
-UTC time of destroy completion: 2026-12-07T18:26:57Z.
-
-Checks after destroy:
+Checks at 2026-12-07T18:49:08Z:
 
 ```text
 aws dynamodb describe-table --region us-east-2 --table-name takeoff-demo-results
@@ -119,6 +153,24 @@ aws lambda get-function --region us-east-2 --function-name takeoff-demo-worker
 ```text
 ResourceNotFoundException: Function not found
 ```
+
+```text
+aws logs describe-log-groups --region us-east-2 --log-group-name-prefix /aws/lambda/takeoff-demo-worker
+```
+
+No log groups returned.
+
+```text
+aws iam get-role --role-name takeoff-demo-worker
+aws iam get-role --role-name takeoff-demo-states
+```
+
+```text
+NoSuchEntity: The role with name takeoff-demo-worker cannot be found.
+NoSuchEntity: The role with name takeoff-demo-states cannot be found.
+```
+
+Terraform state lists 0 resources.
 
 ## What could not be verified
 
