@@ -48,6 +48,7 @@ class _NullGate(object):
 
 
 def start_and_wait(db, job, create=True):
+    """Run every page on the legacy pool and return the job row once it settles."""
     if create:
         repo_jobs.create(db, job)
     gate = threading.Semaphore(vision.MAX_CONCURRENT)
@@ -62,7 +63,7 @@ def start_and_wait(db, job, create=True):
     deadline = time.time() + settings.scheduler.completion_timeout_s
     while time.time() < deadline:
         row = repo_jobs.get(db, job.job_id)
-        if row["pages_done"] == row["total_pages"]:
+        if row["pages_done"] + row["pages_failed"] == row["total_pages"]:
             repo_jobs.set_status(db, job.job_id, "complete")
             return repo_jobs.get(db, job.job_id)
         time.sleep(0.02)

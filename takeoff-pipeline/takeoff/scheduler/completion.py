@@ -11,8 +11,9 @@ import time
 from ..storage import repo_jobs
 
 
-def is_settled(row):
-    return row["pages_done"] == row["total_pages"]
+def is_settled(row: dict) -> bool:
+    """Return whether every page is measured or permanently failed."""
+    return row["pages_done"] + row["pages_failed"] == row["total_pages"]
 
 
 def wait_for_settle(db, job_id, timeout_s, poll_s):

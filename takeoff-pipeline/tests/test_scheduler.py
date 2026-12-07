@@ -4,7 +4,7 @@ from takeoff.api.schemas import build_job
 from takeoff.core.errors import RenderError, VisionUnavailable
 from takeoff.core.models import Measurement
 from takeoff.core.retry import RetryPolicy
-from takeoff.scheduler import backoff, dispatcher
+from takeoff.scheduler import backoff, completion, dispatcher
 from takeoff.scheduler.orchestrator import run_job
 from takeoff.services import limiter
 from takeoff.storage import repo_jobs
@@ -18,6 +18,17 @@ def test_small_job_completes(db):
         row = run_job(db, "s-1", 8)
     assert row["status"] == "complete"
     assert row["pages_done"] == 8
+
+
+def test_failed_page_lets_the_job_complete(db):
+    job = build_job("s-fail", 2)
+    repo_jobs.create(db, job)
+    repo_jobs.increment_done(db, "s-fail")
+    repo_jobs.increment_failed(db, "s-fail")
+    row = completion.wait_for_settle(db, "s-fail", timeout_s=1.0, poll_s=0.01)
+    assert row["status"] == "complete"
+    assert row["pages_done"] == 1
+    assert row["pages_failed"] == 1
 
 
 def test_backoff_grows_and_is_capped():
